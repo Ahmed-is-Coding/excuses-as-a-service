@@ -5,14 +5,49 @@ on:
   pull_request:
 
 jobs:
-  node-version:
+  test:
     runs-on: ubuntu-latest
 
-    steps:
-      - uses: actions/checkout@v6
+    services:
+      postgres:
+        image: postgres:16-alpine
 
-      - uses: actions/setup-node@v6
+        env:
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: excuses
+
+        ports:
+          - 5432:5432
+
+        options: >-
+          --health-cmd "pg_isready -U postgres -d excuses"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://postgres:secret@localhost:5432/excuses
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
 
-      - run: node --version
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test
+
+      - name: End-to-end tests
+        run: npm run test:e2e
+
