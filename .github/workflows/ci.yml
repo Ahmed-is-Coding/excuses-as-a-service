@@ -116,3 +116,39 @@ jobs:
 
           echo "Deployment verification failed"
           exit 1
+  
+  notify-ko:
+    needs: [test, image, deploy]
+    if: failure()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Notify Discord - failed
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          MESSAGE="❌ Pipeline failed (sha ${GITHUB_SHA:0:7}) : ${RUN_URL}"
+
+          curl -fsS -X POST "$DISCORD_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "$(jq -n --arg content "$MESSAGE" '{content: $content}')"
+
+  notify-ok:
+    needs: [test, image, deploy]
+    if: success() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Notify Discord - success
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          MESSAGE="✅ Deployment successful (sha ${GITHUB_SHA:0:7}) : ${APP_URL} | Pipeline: ${RUN_URL}"
+
+          curl -fsS -X POST "$DISCORD_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "$(jq -n --arg content "$MESSAGE" '{content: $content}')"
+
