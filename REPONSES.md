@@ -71,3 +71,60 @@ URL : https://excuses-as-a-service-t4i4.onrender.com
 - Région de la base de données : Frankfurt
 
 Tests réalisés le 08/12/2026.
+
+## Partie C — Exercices facultatifs
+
+### Docker Compose
+
+Le fichier compose.yaml permet de gérer les deux
+services app et db automatiquement.
+
+Les services communiquent sur un réseau Docker.
+Un volume assure la persistance des données PostgreSQL.
+
+Le healthcheck permet de vérifier que PostgreSQL
+est disponible avant de démarrer l'application.
+
+### Optimisation des images
+
+| Image | Taille disque | Taille du contenu |
+|---|---:|---:|
+| Initiale | 639 MB | 141 MB |
+| Optimisée | 412 MB | 93.6 MB |
+
+Réduction de la taille disque : 35,5 % (227 MB).
+
+### Docker history
+
+- Node.js : 167 MB
+- Dépendances de production : 137 MB
+- Application compilée : 160 KB
+
+Le build multi-stage permet de conserver uniquement
+les fichiers et les dépendances nécessaires.
+
+### Sécurité
+
+- L'application fonctionne avec l'utilisateur node.
+- Le mot de passe est stocké dans un fichier .env.
+- Le fichier .env est exclu de Git.
+- Les permissions du fichier .env sont limitées à 600.
+
+### Problème rencontré
+
+Après la reconstruction du conteneur, l'application
+ne pouvait plus se connecter à PostgreSQL.
+
+Le mot de passe configuré était différent de celui
+enregistré dans la base de données persistante.
+
+Le problème a été corrigé sans supprimer les données.
+
+### Validation finale
+
+- Docker Compose : OK
+- PostgreSQL : Healthy
+- /health : OK
+- /version : OK
+- /excuses/random : OK
+- Utilisateur : node
