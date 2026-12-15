@@ -280,3 +280,87 @@ des paramètres du package GHCR.
 
 - Pipeline :
   https://github.com/Ahmed-is-Coding/excuses-as-a-service/actions
+
+### Constat
+
+- Pipeline : #23
+- Pull request : #8
+- Branche : sabotage-01
+- Job en échec : test
+- Code de sortie : 1
+- Fichier fautif : src/excuses/excuses.service.ts
+- Ligne : 35
+- Durée du pipeline : 40 secondes
+
+Le patch modifie l'incrémentation du nombre de votes.
+Au lieu d'ajouter un vote, l'application en ajoute deux.
+
+Code initial : excuse.votes += 1;
+Code modifié : excuse.votes += 2;
+
+Erreur exacte du test :
+[Insérer ici le message du log GitHub Actions]
+
+Le job security réussit car aucun secret n'a été
+introduit dans le code.
+
+Les jobs image-pr, image et deploy sont ignorés.
+La notification d'échec est envoyée sur Discord.
+
+### Comparaison avec la prédiction
+
+Ma prédiction était correcte. Le job test a détecté
+une régression fonctionnelle avant la construction
+et le déploiement de l'image.
+
+La modification est syntaxiquement valide.
+Un lint ou un scanner de vulnérabilités ne suffit
+donc pas à détecter cette erreur de logique métier.
+
+### Résolution
+
+La pull request est fermée sans être fusionnée.
+La branche main et la production restent inchangées.
+
+## A2.1 — Sabotage 02 : Dépendance vulnérable
+
+### Prédiction
+
+Je pense que les tests fonctionnels vont réussir,
+car une dépendance vulnérable ne provoque pas
+nécessairement une erreur de fonctionnement.
+
+Gitleaks devrait également réussir.
+
+Le job image-pr devrait échouer pendant le scan
+Trivy si la dépendance introduite contient une
+vulnérabilité HIGH ou CRITICAL détectable.
+
+Aucune image ne devrait être publiée sur GHCR
+et aucun déploiement ne devrait être effectué.
+
+### Constat
+
+À compléter après l'exécution du pipeline.
+
+## A2.1 — Sabotage 03 : Secret exposé
+
+### Prédiction
+
+Je pense que le job security va échouer,
+car Gitleaks devrait détecter un secret
+présent dans les fichiers du dépôt.
+
+Les tests fonctionnels devraient réussir,
+car la présence d'un secret ne provoque pas
+nécessairement une erreur applicative.
+
+Les jobs image-pr, image et deploy devraient
+être ignorés.
+
+Une notification d'échec devrait être
+envoyée sur Discord.
+
+### Constat
+
+À compléter après l'exécution du pipeline.
