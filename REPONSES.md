@@ -128,3 +128,155 @@ Le problème a été corrigé sans supprimer les données.
 - /version : OK
 - /excuses/random : OK
 - Utilisateur : node
+
+---
+
+# TP2 — Pipeline CI/CD
+
+## Partie B — Sous le capot
+
+### 1. actions/checkout et actions/setup-node
+
+actions/checkout permet de récupérer les fichiers
+du dépôt GitHub sur le runner.
+
+actions/setup-node configure la version de Node.js
+utilisée par le pipeline, dans notre cas Node.js 24.
+
+Sans checkout, npm ci ne peut pas accéder aux
+fichiers package.json et package-lock.json.
+
+Sans setup-node, la version de Node.js disponible
+sur le runner pourrait être différente de celle
+attendue par le projet.
+
+### 2. sha-... vs latest
+
+Un tag basé sur le SHA permet d'associer une image
+Docker à un commit précis du dépôt.
+
+Le tag latest peut changer et ne permet pas
+d'identifier facilement une version précédente.
+
+Avec les tags sha-..., on peut retrouver une
+ancienne image sur GHCR et la redéployer sur Render
+sans reconstruire l'application.
+
+### 3. GITHUB_TOKEN vs PAT
+
+GITHUB_TOKEN est généré automatiquement par GitHub
+Actions pour le job. Sa durée de vie est limitée
+et ses permissions sont configurables.
+
+Un PAT est créé manuellement par un utilisateur
+et peut rester valide plus longtemps.
+
+GITHUB_TOKEN évite de stocker un jeton personnel
+dans les secrets du dépôt pour publier les images.
+
+Dans notre pipeline, packages: write autorise
+la publication sur GHCR. Le dépôt doit également
+avoir accès au package concerné.
+
+### 4. Secrets et variables
+
+RENDER_DEPLOY_HOOK est un secret car son URL
+permet de déclencher un déploiement sur Render.
+
+APP_URL est une variable car l'adresse de
+l'application est publique.
+
+Si le deploy hook est exposé, une personne
+pourrait déclencher des déploiements non autorisés.
+
+Il faut alors régénérer le hook dans Render
+et mettre à jour le secret dans GitHub.
+
+Le webhook Discord est également un secret.
+
+### 5. CI vs CD
+
+La CI correspond au job test qui installe les
+dépendances, vérifie le code, compile l'application
+et exécute les tests unitaires et E2E.
+
+La CD correspond à la construction et publication
+de l'image, puis à son déploiement sur Render.
+
+La livraison continue prépare une version
+déployable, mais la mise en production nécessite
+une décision ou une action manuelle.
+
+Le déploiement continu met automatiquement
+en production les modifications validées.
+
+Notre pipeline utilise le déploiement continu,
+car après un merge sur main et la réussite des
+tests, le déploiement est automatique.
+
+### 6. if: failure()
+
+La condition failure() permet d'exécuter le job
+notify-ko lorsqu'un job précédent échoue.
+
+Sans cette condition au niveau du job, celui-ci
+serait normalement ignoré en cas d'échec
+d'une dépendance.
+
+Si failure() était uniquement placé dans un step,
+le job pourrait être ignoré avant même
+l'exécution de ce step.
+
+Le job notify-ok informe l'équipe lorsque
+le déploiement réussit.
+
+## Validation du pipeline
+
+- Workflow GitHub Actions : opérationnel
+- Tests unitaires et E2E : OK
+- Service PostgreSQL temporaire : OK
+- Échec volontaire et correction : testés
+- Construction automatique de l'image : OK
+- Publication sur GHCR : OK
+- Déploiement automatique sur Render : OK
+- Vérification du SHA avec /version : OK
+- Retour arrière (rollback) : testé
+- Notifications Discord : OK
+
+## Problèmes rencontrés et solutions
+
+### Synchronisation Git
+
+Le push a été refusé car la branche distante
+contenait des modifications absentes en local.
+
+La commande git pull --rebase a permis
+de synchroniser les modifications.
+
+### Authentification PostgreSQL
+
+Un mauvais mot de passe dans DATABASE_URL
+provoque un échec des tests E2E.
+
+La correction du mot de passe a permis
+de rétablir le fonctionnement du pipeline.
+
+### Permissions GHCR
+
+Le login GHCR fonctionnait, mais la publication
+échouait avec permission_denied: write_package.
+
+Le problème a été corrigé en donnant au dépôt
+les permissions Write dans Manage Actions access
+des paramètres du package GHCR.
+
+## Liens du projet
+
+- Dépôt GitHub :
+  https://github.com/Ahmed-is-Coding/excuses-as-a-service
+
+- Application :
+  https://excuses-as-a-service-t4i4.onrender.com
+
+- Pipeline :
+  https://github.com/Ahmed-is-Coding/excuses-as-a-service/actions
