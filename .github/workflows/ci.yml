@@ -54,8 +54,23 @@ jobs:
       - name: End-to-end tests
         run: npm run test:e2e
 
+  security:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Scan for secrets (Gitleaks)
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            zricethezav/gitleaks:v8.24.3 \
+            dir /repo --redact
+
   image:
-    needs: test
+    needs: [test, security]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
 
@@ -118,7 +133,7 @@ jobs:
           exit 1
   
   notify-ko:
-    needs: [test, image, deploy]
+    needs: [test, security, image, deploy]
     if: failure()
     runs-on: ubuntu-latest
 
@@ -135,7 +150,7 @@ jobs:
             -d "$(jq -n --arg content "$MESSAGE" '{content: $content}')"
 
   notify-ok:
-    needs: [test, image, deploy]
+    needs: [test, security, image, deploy]
     if: success() && github.event_name == 'push'
     runs-on: ubuntu-latest
 
